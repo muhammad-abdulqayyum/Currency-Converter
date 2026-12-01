@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
@@ -57,7 +58,16 @@ public class MainActivity extends Activity {
         add(body,heading("A world within reach.",26),12);add(body,text("World currencies, metals and crypto.",13,MUTED),4);
         LinearLayout card=column();card.setPadding(dp(14),dp(10),dp(14),dp(10));card.setBackground(surface(0xfffffdfa));add(body,card,14);
         TextView label=text("Amount",13,MUTED);label.setLabelFor(R.id.editText);add(card,label,0);
-        amount=new EditText(this);amount.setId(R.id.editText);amount.setInputType(8194);amount.setSingleLine(true);amount.setTextSize(27);amount.setTextColor(NAVY);amount.setMinHeight(dp(48));amount.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(22)});amount.setText(initial);add(card,amount,0);
+        amount = new EditText(this);
+        amount.setId(R.id.editText);
+        amount.setSingleLine(true);
+        // Request a decimal keyboard while keeping pasted text intact for submit-time validation.
+        amount.setRawInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        amount.setTextSize(27);
+        amount.setTextColor(NAVY);
+        amount.setMinHeight(dp(48));
+        amount.setText(initial);
+        add(card, amount, 0);
         unit=text("",12,MUTED);add(card,unit,2);
         add(body,text("From",13,MUTED),14);
         fromButton=column();fromButton.setId(R.id.from_asset);add(body,fromButton,4);
@@ -231,7 +241,7 @@ public class MainActivity extends Activity {
     private String quoteDetails(Asset a,RateRepository.Quote q){if(a.code.equals("USD"))return "USD · common reference base";return a.code+" · "+q.date+(q.age>7?" · Older rate. The current rate may differ.":"")+"\n"+(q.offline?"Saved rate · refresh unavailable":q.saved?"Saved rate · reused locally":"Reference rate retrieved")+"\n"+q.source;}
     private void convert(){
         if(loading)return;final BigDecimal input;
-        try{input=Conversion.assetAmount(amount.getText().toString());amount.setError(null);}catch(IllegalArgumentException e){amount.setError("Enter 0 to 1 trillion, with up to 8 decimal places. Use a decimal point.");amount.requestFocus();return;}
+        try{input=Conversion.assetAmount(amount.getText().toString());amount.setError(null);}catch(IllegalArgumentException e){amount.setError(e.getMessage());amount.requestFocus();return;}
         hideKeyboard();final Asset source=from,target=to;busy(true);result.setText("Getting your rate…");status.setText("Checking reference values…");
         executor.execute(()->{try{
             boolean same=source.code.equals(target.code),fixed=source.rateCode().equals(target.rateCode());RateRepository.Quote first=fixed?null:repository.get(source),second=fixed?null:repository.get(target);

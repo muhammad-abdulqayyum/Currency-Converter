@@ -41,10 +41,14 @@ public enum Catalog {
 }
 public enum ConverterError: LocalizedError {
     case catalog, amount, rate, date, pair, provenance, unavailable, arithmetic
+    case missingAmount, multipleDecimalPoints, invalidAmountFormat
     public var errorDescription: String? {
         switch self {
         case .catalog: return "The asset catalog could not be loaded."
-        case .amount: return "Enter 0 to 1 trillion, with up to 8 decimal places. Use a decimal point."
+        case .amount: return "Enter 0 to 1 trillion, with up to 8 decimal places."
+        case .missingAmount: return "Enter an amount to convert."
+        case .multipleDecimalPoints: return "Enter an amount with a single decimal point."
+        case .invalidAmountFormat: return "Enter a nonnegative amount using digits and a decimal point."
         case .unavailable: return "No verified reference rate is available. Try again when you are online."
         case .arithmetic: return "This conversion exceeds the supported precision. Try a smaller amount."
         default: return "The service returned an invalid or outdated reference rate. Please try again later."
@@ -54,10 +58,21 @@ public enum ConverterError: LocalizedError {
 public enum Conversion {
     public static let posix = Locale(identifier: "en_US_POSIX")
     public static func amount(_ value: String) throws -> Decimal {
-        let s = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard s.count <= 22, s.range(of: "^[0-9]+(\\.[0-9]{1,8})?$", options: .regularExpression) != nil,
-              let d = Decimal(string: s, locale: posix), d <= Decimal(1_000_000_000_000) else { throw ConverterError.amount }
-        return d
+        let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text != "." else { throw ConverterError.missingAmount }
+        let parts = text.components(separatedBy: ".")
+        guard parts.count <= 2 else { throw ConverterError.multipleDecimalPoints }
+        guard text.range(of: "[^0-9.]", options: .regularExpression) == nil else {
+            throw ConverterError.invalidAmountFormat
+        }
+
+        let whole = parts[0].isEmpty ? "0" : parts[0]
+        let fraction = parts.count == 2 ? parts[1] : ""
+        let normalized = whole + (fraction.isEmpty ? "" : "." + fraction)
+        guard normalized.count <= 22, fraction.count <= 8,
+              let amount = Decimal(string: normalized, locale: posix),
+              amount <= Decimal(1_000_000_000_000) else { throw ConverterError.amount }
+        return amount
     }
     public static func digits(_ asset: Asset) -> Int {
         if asset.isSubunit { return 0 }

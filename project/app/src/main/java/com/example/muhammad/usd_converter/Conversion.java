@@ -16,10 +16,24 @@ public final class Conversion {
         return amount;
     }
     public static BigDecimal assetAmount(String value) {
-        String text=value.trim();
-        if(text.length()>22 || !text.matches("[0-9]+(\\.[0-9]{1,8})?"))throw new IllegalArgumentException("Invalid amount");
-        BigDecimal amount=new BigDecimal(text);
-        if(amount.compareTo(new BigDecimal("1000000000000"))>0)throw new IllegalArgumentException("Amount is too large");
+        String text = value.trim();
+        if (text.isEmpty() || text.equals("."))
+            throw new IllegalArgumentException("Enter an amount to convert.");
+        int point = text.indexOf('.');
+        if (point != text.lastIndexOf('.'))
+            throw new IllegalArgumentException("Enter an amount with a single decimal point.");
+        if (!text.matches("[0-9.]+"))
+            throw new IllegalArgumentException("Enter a nonnegative amount using digits and a decimal point.");
+
+        String whole = point < 0 ? text : text.substring(0, point);
+        String fraction = point < 0 ? "" : text.substring(point + 1);
+        String normalized = (whole.isEmpty() ? "0" : whole) + (fraction.isEmpty() ? "" : "." + fraction);
+        String limitMessage = "Enter 0 to 1 trillion, with up to 8 decimal places.";
+        if (normalized.length() > 22 || fraction.length() > 8)
+            throw new IllegalArgumentException(limitMessage);
+        BigDecimal amount = new BigDecimal(normalized);
+        if (amount.compareTo(new BigDecimal("1000000000000")) > 0)
+            throw new IllegalArgumentException(limitMessage);
         return amount;
     }
     /** Both quotes are asset units per USD; round only the final result. */

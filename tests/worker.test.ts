@@ -16,6 +16,21 @@ test('API returns decimal-safe results and source metadata',async()=>{
  globalThis.fetch=async()=>Response.json({base:'USD',quote:'EUR',rate:0.9,date:new Date().toISOString().slice(0,10),providers:[{key:'ECB'}]});
  try {const response=await call('/api/convert?from=USD&to=EUR&amount=1.25');assert.equal(response.status,200);const result=await response.json();assert.equal(result.result,'1.13');assert.equal(result.quotes[1].code,'EUR');assert.equal(result.referenceOnly,true);}finally{globalThis.fetch=original;}
 });
+test('API normalizes decimal shorthand and rejects explicitly empty amounts', async () => {
+  const sameAsset = '/api/convert?from=USD&to=USD';
+  for (const [query, expected] of [['&amount=100.', '100'], ['&amount=.5', '0.5'], ['', '1']]) {
+    const response = await call(sameAsset + query);
+    assert.equal(response.status, 200);
+    const { amount, result } = await response.json();
+    assert.equal(amount, expected);
+    assert.equal(result, expected);
+  }
+  for (const input of ['', '.']) {
+    const response = await call(sameAsset + '&amount=' + input);
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).error, 'Enter an amount to convert.');
+  }
+});
 test('upstream failure, stale data and wrong pairs never become prices',async()=>{
  const original=globalThis.fetch;
  try {for(const data of [{base:'EUR',quote:'EUR',rate:1,date:'2026-01-01'},{base:'USD',quote:'EUR',rate:1,date:'2020-01-01'}]){globalThis.fetch=async()=>Response.json(data);assert.equal((await call('/api/convert')).status,503);}
