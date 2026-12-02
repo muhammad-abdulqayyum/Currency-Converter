@@ -4,6 +4,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { countryCurrencies, normalizeSearch } from './country-search';
 import { assets, Asset } from '../../shared/assets';
+import { normalizeAmount } from '../../shared/decimal';
 type CountryOption = { code: string; name: string; flag: string };
 type PickerOption = Asset | CountryOption;
 const palestineOption: CountryOption = { code: 'PS', name: 'Palestine', flag: 'flags/ps.svg' };
@@ -68,7 +69,7 @@ const searchAliases: Partial<Record<string, string>> = {
   <header><a href="/" class="brand"><span class="logo">◎</span><span>UNIVERSAL<small>CURRENCY CONVERTER</small></span></a><span class="web-label">WORLD · METALS · CRYPTO</span></header>
   <main><div class="intro"><span class="eyebrow">A WORLD OF VALUE, CONNECTED</span><h1>Different currencies.<br><em>One clear conversion.</em></h1><p>Explore world currencies, precious metals and cryptocurrency in one place.</p></div>
   <section class="converter" aria-label="Currency converter"><div class="card-top"><h2>Make the connection</h2><span class="badge">REFERENCE RATES</span></div>
-  <form (ngSubmit)="calculate()"><label for="amount">Amount to convert</label><div class="amount"><input id="amount" name="amount" inputmode="decimal" [(ngModel)]="amount" (ngModelChange)="invalidate()" maxlength="49" autocomplete="off" required><span>{{from}}</span></div>
+  <form (ngSubmit)="calculate()"><label for="amount">Amount to convert</label><div class="amount"><input id="amount" name="amount" inputmode="decimal" [(ngModel)]="amount" (ngModelChange)="invalidate()" autocomplete="off"><span>{{from}}</span></div>
   <div class="pair"><button type="button" class="asset" (click)="openPicker('from')"><ng-container [ngTemplateOutlet]="assetIcon" [ngTemplateOutletContext]="{$implicit: asset(from)}"></ng-container><span><small>FROM</small><strong>{{from}}</strong><span class="asset-name">{{asset(from).name}}</span></span><span class="chevron">⌄</span></button>
   <button type="button" class="swap" aria-label="Swap currencies" (click)="swap()">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h12m-3-3 3 3-3 3M16 13H4m3-3-3 3 3 3"/></svg>
@@ -156,6 +157,24 @@ class App {
   closePicker(){this.openCountry=null;this.picking.set('');}
   select(code:string){const side=this.picking();if(side)this[side]=code;this.closePicker();this.invalidate();}
   swap(){[this.from,this.to]=[this.to,this.from];this.invalidate();}
-  async calculate(){const version=++this.version;this.loading.set(true);this.error.set('');this.result.set(null);try{const response=await fetch('/api/convert?'+new URLSearchParams({amount:this.amount,from:this.from,to:this.to}),{signal:AbortSignal.timeout(25000)});const body=await response.json();if(!response.ok)throw new Error(body.error || 'Conversion unavailable');if(version===this.version)this.result.set(body);}catch(error){if(version===this.version)this.error.set(error instanceof Error?error.message:'Unable to connect. Please try again.');}finally{if(version===this.version)this.loading.set(false);}}
+  async calculate() {
+    const version = ++this.version;
+    this.error.set('');
+    this.result.set(null);
+    this.loading.set(false);
+    try {
+      const amount = normalizeAmount(this.amount);
+      this.loading.set(true);
+      const params = new URLSearchParams({ amount, from: this.from, to: this.to });
+      const response = await fetch('/api/convert?' + params, { signal: AbortSignal.timeout(25000) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'Conversion unavailable');
+      if (version === this.version) this.result.set(body);
+    } catch (error) {
+      if (version === this.version) this.error.set(error instanceof Error ? error.message : 'Unable to connect. Please try again.');
+    } finally {
+      if (version === this.version) this.loading.set(false);
+    }
+  }
 }
 bootstrapApplication(App).catch(console.error);

@@ -18,7 +18,26 @@ final class ConverterCoreTests: XCTestCase {
         XCTAssertEqual(try Conversion.amount("1000000000000"), 1_000_000_000_000)
         XCTAssertEqual(try Conversion.amount("0.00000001"), Decimal(string: "0.00000001"))
         XCTAssertEqual(try Conversion.amount("0"), 0)
-        for s in ["", "-1", "1e3", "1,000", "NaN", "1.000000001", "1000000000001", ".5"] { XCTAssertThrowsError(try Conversion.amount(s), s) }
+        for s in ["", "-1", "1e3", "1,000", "NaN", "1.000000001", "1000000000001"] { XCTAssertThrowsError(try Conversion.amount(s), s) }
+    }
+    func testDecimalShorthand() throws {
+        XCTAssertEqual(try Conversion.amount("100."), 100)
+        XCTAssertEqual(try Conversion.amount(" .5 "), Decimal(string: "0.5"))
+        XCTAssertEqual(try Conversion.amount(".00000001"), Decimal(string: "0.00000001"))
+    }
+
+    func testDecimalShorthandErrors() {
+        let cases = [
+            ("", "Enter an amount to convert."),
+            (".", "Enter an amount to convert."),
+            ("100..5", "Enter an amount with a single decimal point."),
+            ("-100.", "Enter a nonnegative amount using digits and a decimal point.")
+        ]
+        for (input, message) in cases {
+            XCTAssertThrowsError(try Conversion.amount(input)) { error in
+                XCTAssertEqual(error.localizedDescription, message)
+            }
+        }
     }
     func testCrossRatesAndPrecision() throws {
         XCTAssertEqual(try Conversion.cross(100, source: Decimal(string: "0.00025")!, target: 1, digits: 2), 400000)

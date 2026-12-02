@@ -11,6 +11,27 @@ public class VersionFourTest {
  @Test public void xrpBtc(){assertEquals(n("0.00200000"),Conversion.cross(n("100"),n("0.5"),n("0.00001"),"BTC"));}
  @Test public void brlPhp(){assertEquals(n("1200.00"),Conversion.cross(n("100"),n("5"),n("60"),"PHP"));}
  @Test public void fractionalCoin(){assertEquals(n("0.00000001"),Conversion.assetAmount("0.00000001"));}
+ @Test public void decimalShorthand() {
+  assertEquals(n("100"), Conversion.assetAmount("100."));
+  assertEquals(n("0.5"), Conversion.assetAmount(" .5 "));
+  assertEquals(n("0.00000001"), Conversion.assetAmount(".00000001"));
+ }
+
+ @Test public void decimalShorthandErrors() {
+  assertAmountError("", "Enter an amount to convert.");
+  assertAmountError(".", "Enter an amount to convert.");
+  assertAmountError("100..5", "Enter an amount with a single decimal point.");
+  assertAmountError("-100.", "Enter a nonnegative amount using digits and a decimal point.");
+ }
+
+ private void assertAmountError(String input, String message) {
+  try {
+   Conversion.assetAmount(input);
+   fail("Expected invalid amount: " + input);
+  } catch (IllegalArgumentException error) {
+   assertEquals(message, error.getMessage());
+  }
+ }
  @Test public void finalRounding(){assertEquals(n("0.33"),Conversion.cross(n("1"),n("3"),n("1"),"USD"));}
  @Test public void zero(){assertEquals(n("0.00"),Conversion.cross(n("0"),n("3"),n("1"),"USD"));}
  @Test public void dinar(){assertEquals(n("0.308"),Conversion.cross(n("1"),n("1"),n("0.3076"),"KWD"));}

@@ -1,5 +1,5 @@
 import { assets } from '../shared/assets.ts';
-import { convert, decimal } from '../shared/decimal.ts';
+import { convert, decimal, normalizeAmount } from '../shared/decimal.ts';
 interface Env { ASSETS: { fetch(request: Request): Promise<Response> } }
 interface Quote { code: string; rate: string; date: string; source: string; fetchedAt: string; cached?: boolean }
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -47,9 +47,12 @@ export default {
     if (url.pathname === '/api/health') return json({ status: 'ok' });
     if (url.pathname === '/api/assets') return json({ assets });
     if (url.pathname !== '/api/convert') return json({ error: 'Not found' }, 404);
-    const from = url.searchParams.get('from') || 'USD', to = url.searchParams.get('to') || 'EUR', amount = url.searchParams.get('amount') || '1';
-    try { decimal(amount); if (![from, to].every(code => assets.some(a => a.code === code))) throw new Error('Unsupported asset'); }
-    catch (error) { return json({ error: (error as Error).message }, 400); }
+    const from = url.searchParams.get('from') || 'USD', to = url.searchParams.get('to') || 'EUR';
+    let amount: string;
+    try {
+      amount = normalizeAmount(url.searchParams.get('amount') ?? '1');
+      if (![from, to].every(code => assets.some(a => a.code === code))) throw new Error('Unsupported asset');
+    } catch (error) { return json({ error: (error as Error).message }, 400); }
     try {
       const quotes = await Promise.all([quote(from, request), quote(to, request)]);
       const target = assets.find(a => a.code === to)!;
