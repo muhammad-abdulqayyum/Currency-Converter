@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { countryCurrencies, normalizeSearch } from './country-search';
@@ -38,6 +38,7 @@ const searchAliases: Partial<Record<string, string>> = {
       .footer-credit { justify-content: center; text-align: center; }
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
   <ng-template #assetIcon let-asset>
     <span class="asset-icon" [class.artwork]="asset.kind !== 'world'" aria-hidden="true">

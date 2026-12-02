@@ -21,7 +21,7 @@ After review, merge the web feature into develop. Promote to master through the 
 
 ## Local development
 
-Use Node 24 or newer:
+Use Node 24.15.0 or a newer Node 24 release:
 
 ```
 npm ci
